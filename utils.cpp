@@ -84,7 +84,7 @@ int netMode = 0; // 0=WiFi only, 1=Ethernet only, 2=Ethernet+AP
 #define ETH_PHY_ADDR  0 
 #define ETH_CLK_MODE  ETH_CLOCK_GPIO0_IN // external clock from crystal oscillator
 
-static void setupMdnsHost() {  
+void setupMdnsHost() {  
   // set up MDNS service 
   char mdnsName[MAX_IP_LEN]; // max mdns host name length
   snprintf(mdnsName, MAX_IP_LEN, "%.*s", MAX_IP_LEN - 1, hostName);

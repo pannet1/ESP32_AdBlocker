@@ -125,8 +125,13 @@ Tasks:       setup · loop · DNS server · web/OTA server
         </div>
         <div class="btn-row">
           <button class="btn" id="reset" value="1">Reboot</button>
+          <button class="btn btn-power" id="poweroff" value="1">Power off</button>
           <button class="btn btn-warn" id="deldata" value="1">Factory reset</button>
           <button class="btn btn-warn" id="clear" value="1">Clear NVS</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="softoff" value="1">Soft power off</button>
+          <button class="btn btn-ghost" id="softon" value="1">Soft power on</button>
         </div>
         <div class="card">
           <div class="card-title">Update firmware or data</div>
@@ -161,6 +166,12 @@ Tasks:       setup · loop · DNS server · web/OTA server
               clear:   "Clear NVS? This erases saved preferences. This cannot be undone."
             }[key];
             if (!confirm(warn)) return;
+          }
+          else if (key == "poweroff") {
+            if (!confirm("Power off? The device will stop blocking ads and enter deep sleep. Press Reset / re-apply power to turn it back on.")) return;
+          }
+          else if (key == "softoff") {
+            if (!confirm("Soft power off? Ad blocking will pause but the web UI stays live so you can power it back on here.")) return;
           }
           else if (key == "save") saveChanges("Settings saved — device rebooting");
           else if (key == "modePicker") return; // handled by dedicated picker UI

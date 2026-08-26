@@ -227,6 +227,13 @@ static esp_err_t controlHandler(httpd_req_t *req) {
       doRestart(value); 
       return ESP_OK;
     }
+    if (!strcmp(variable, "poweroff")) {
+      httpd_resp_sendstr(req, NULL); // stop browser resending poweroff
+      gracefulPowerOff(); // flush, unmount, then deep sleep (off until reset)
+      return ESP_OK;
+    }
+    if (!strcmp(variable, "softoff")) { httpd_resp_sendstr(req, NULL); softPowerOff(); return ESP_OK; }
+    if (!strcmp(variable, "softon"))  { httpd_resp_sendstr(req, NULL); softPowerOn();  return ESP_OK; }
     if (!strcmp(variable, "startOTA")) snprintf(inFileName, IN_FILE_NAME_LEN - 1, "%s/%s", DATA_DIR, value); 
     else {
       // if not handled by appSpecificWebHandler(), try updateStatus()
@@ -540,6 +547,14 @@ static esp_err_t customOrNotFoundHandler(httpd_req_t *req, httpd_err_code_t err)
   // For any other URI send 404 and close socket
   httpd_resp_send_404(req);
   return ESP_FAIL;
+}
+
+void stopWebServer() {
+  // tear down the web/OTA server cleanly
+  if (httpServer) {
+    httpd_stop(httpServer);
+    httpServer = NULL;
+  }
 }
 
 bool startWebServer() {

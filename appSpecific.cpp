@@ -12,6 +12,56 @@ const size_t cacert_len = 0;
 const char* prvtkey_pem = "";
 const char* cacert_pem = "";
 
+#include <esp_wifi.h>
+extern AsyncUDP udp; // DNS sinkhole listener, defined in externalDNS.cpp
+
+bool softOff = false; // reflects soft power off state (DNS sinkhole paused)
+
+void softPowerOff() {
+  // Soft power off: stop the DNS sinkhole + mDNS so the device stops serving DNS,
+  // but keep WiFi and the web server up so it can be powered back on from the UI
+  // (no physical reset needed). Reduces active duty without a hard shutdown.
+  if (softOff) return;
+  LOG_ALT("Soft power off: pausing DNS sinkhole (web UI stays live)");
+  udp.close();     // stop answering DNS on port 53
+  MDNS.end();      // stop mDNS advertisements
+  softOff = true;
+  flush_log(false); // ensure pending log is written
+}
+
+void softPowerOn() {
+  // Resume the DNS sinkhole after a soft power off.
+  if (!softOff) return;
+  LOG_ALT("Soft power on: resuming DNS sinkhole");
+  prepDNS();        // re-open UDP listener on port 53
+  setupMdnsHost();  // re-advertise mDNS
+  softOff = false;
+}
+
+void gracefulPowerOff() {
+  // Graceful shutdown to maximise hardware lifespan: flush logs, stop services,
+  // unmount filesystems, then enter deep sleep (effectively off until reset/power cycle).
+  LOG_ALT("Graceful power off: flushing and stopping services");
+  flush_log(true);   // fsync + close SD log file
+  stopWebServer();   // stop web/OTA server
+  MDNS.end();        // stop mDNS advertisements
+  udp.close();       // stop answering DNS queries so clients fail over to router DNS
+  esp_wifi_stop();   // stop wifi radio
+  LittleFS.end();    // unmount flash filesystem (prevents corruption on power loss)
+  SD_MMC.end();      // unmount SD card
+  delay(200);
+  // enter deep sleep; wakes only on reset / power cycle, or wakePin/timer if configured
+  if (wakePin >= 0) {
+    pinMode(wakePin, wakeLevel == 0 ? INPUT_PULLUP : INPUT_PULLDOWN);
+    esp_sleep_enable_ext0_wakeup((gpio_num_t)wakePin, wakeLevel);
+  } else if (deepSleepTimer) {
+    esp_sleep_enable_timer_wakeup((uint64_t)deepSleepTimer * 1000000ULL);
+  }
+  LOG_INF("Entering deep sleep (powered off)");
+  delay(100);
+  esp_deep_sleep_start();
+}
+
 static size_t maxDomains; // for reserving ptrs memory
 static size_t minMemory; // min free memory after vector populated
 static const uint16_t maxLineLen = 1024; // max length of line processed in downloaded blocklists

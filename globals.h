@@ -158,6 +158,13 @@ size_t getFreeStorage();
 uint32_t getFrequency();
 float getNTCcelsius(uint16_t resistance, float oldTemp);
 void goToSleep(bool deepSleep);
+void prepDNS();
+void setupMdnsHost();
+void stopWebServer();
+void gracefulPowerOff();
+void softPowerOff();
+void softPowerOn();
+extern bool softOff; // true when DNS sinkhole paused via soft power off
 bool handleWebDav(httpd_req_t* rreq);
 void initStatus(int cfgGroup, int delayVal);
 void killSocket(int skt = -99);
